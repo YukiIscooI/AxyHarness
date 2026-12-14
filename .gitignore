@@ -1,0 +1,11 @@
+.tools/
+node_modules/
+dist/
+release/
+bin/
+obj/
+*.keystore
+*.jks
+*.pfx
+*.log
+*.env

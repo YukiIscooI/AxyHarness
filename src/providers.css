@@ -1,0 +1,109 @@
+.providers {
+  container-type: inline-size;
+  color: var(--text);
+  font: 400 13px/1.45 'Inter Variable', Inter, sans-serif;
+  min-width: 0;
+  --pv-tint: color-mix(in srgb, var(--accent) 9%, var(--surface));
+  --pv-error: color-mix(in srgb, #ed5353 80%, var(--text));
+}
+.providers :is(form, fieldset, label, details, .row, .btn, .field) { min-width: 0; margin: 0; }
+.providers fieldset { border: 0; padding: 0; }
+.providers strong { font-weight: 600; }
+.providers .pv-stack { display: flex; flex-direction: column; gap: 14px; }
+.providers .pv-grid, .providers .pv-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.providers .pv-choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.providers label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--text);
+}
+.providers .field {
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 13px;
+  font-weight: 400;
+  min-height: 34px;
+  text-overflow: ellipsis;
+}
+.providers textarea.field {
+  resize: vertical;
+  font: 12px/1.5 'JetBrains Mono Variable', monospace;
+  min-height: 60px;
+}
+.providers .field:focus { border-color: var(--accent); }
+.providers :is(button, input, select, textarea):disabled { cursor: not-allowed; opacity: .55; }
+.providers small { color: var(--muted); font-weight: 400; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.providers svg { flex: none; width: 15px; height: 15px; }
+.providers :is(.icon, .btn) { flex-shrink: 0; }
+.providers .pv-bar, .providers .pv-actions, .providers .pv-confirm {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+.providers .pv-actions { justify-content: flex-end; padding-top: 14px; border-top: 1px solid var(--line); }
+.providers details { padding: 0; border: 0; }
+.providers summary {
+  width: fit-content;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  color: var(--muted);
+  list-style: none;
+  padding-block: 4px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.providers summary::-webkit-details-marker { display: none; }
+.providers summary:hover, .providers details[open] > summary { color: var(--text); }
+.providers details:not([open]) > summary > svg { transform: rotate(-90deg); }
+.providers details > .pv-stack { padding: 12px 0; }
+.providers .pv-note, .providers .pv-confirm {
+  background: var(--pv-tint);
+  border-radius: 8px;
+  padding: 10px 12px;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+.providers .pv-note { display: flex; align-items: flex-start; gap: 8px; }
+.providers .pv-note svg { color: var(--accent); margin-top: 1px; }
+.providers .pv-error { background: color-mix(in srgb, var(--pv-error) 8%, var(--surface)); }
+.providers .pv-danger, .providers .pv-error svg { color: var(--pv-error); }
+.providers .pv-card {
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.providers .pv-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.providers .pv-provider { background: var(--raised); }
+.providers .pv-provider > svg { color: var(--accent); width: 18px; height: 18px; margin-right: 4px; }
+.providers .pv-name { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.providers .pv-name > *, .providers .pv-ellipsis { text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+.providers .pv-add { width: 100%; padding: 11px 12px; color: var(--accent); font-weight: 500; }
+.providers .pv-card .pv-confirm { border-radius: 0; }
+.providers .pv-results { max-height: 200px; overflow: auto; overscroll-behavior: contain; }
+.providers .pv-results > * { display: block; width: 100%; padding: 9px 12px; text-align: left; overflow-wrap: anywhere; }
+.providers .pv-results button:hover, .providers .pv-add:hover { background: var(--pv-tint); }
+@container (max-width: 430px) {
+  .providers .pv-grid { grid-template-columns: minmax(0, 1fr); }
+  .providers .pv-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .providers .pv-item { padding: 9px 8px; gap: 3px; }
+  .providers .pv-actions .btn { padding-inline: 10px; }
+  .providers .pv-stack { gap: 12px; }
+}
