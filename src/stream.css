@@ -1,0 +1,10 @@
+@media (prefers-reduced-motion: no-preference) {
+  .streaming .stream-run { animation: reveal-text 165ms cubic-bezier(.22,.65,.38,1) both; }
+  .streaming > :last-child:is(p,h1,h2,h3,h4,h5,h6)::after {
+    content: ''; display: inline-block; width: 0; height: .95em;
+    vertical-align: -.1em; position: relative; left: .22em;
+    box-shadow: 1.5px 0 var(--accent); animation: stream-caret 1.1s ease-in-out infinite;
+  }
+}
+@keyframes reveal-text { from { opacity: .24 } to { opacity: 1 } }
+@keyframes stream-caret { 50% { opacity: .25 } }

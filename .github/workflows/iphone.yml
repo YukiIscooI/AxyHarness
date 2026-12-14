@@ -1,0 +1,27 @@
+name: Build iPhone IPA
+on:
+  workflow_dispatch:
+  push:
+    branches: [iphone-build]
+permissions:
+  contents: read
+jobs:
+  iphone:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.22.0
+      - run: npm ci --legacy-peer-deps --ignore-scripts --no-fund --no-audit
+      - run: npx --no-install tsc --noEmit && npm test
+      - run: bash ios/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AxyHarness-iPhone-unsigned
+          path: release/AxyHarness.ipa
+          if-no-files-found: error
+          retention-days: 14

@@ -3,6 +3,7 @@ import {listFiles,readFile,commitFile,snapshot} from './files'
 import {db,touch,errorText,modelFor,memory,history,tokens,type Mode,type Session,type Output,type Log,type Attachment,toast} from './store'
 import {invoke,secret,uid} from './native'
 import {callMcp} from './mcp'
+import {streamChanged} from './streamUpdates'
 
 export const policyNames:Record<string,string>={read:'Read project files',write:'Create & edit files',delete:'Delete files'}
 export const full=new Set<string>()
@@ -86,7 +87,7 @@ async function loop(run:Run,c:Control,out:Output,initial:Msg[],mode:Mode,task:st
  const exposed=m.tools===false||m.caps?.tools==='unsupported'?[]:tools
  if(m.context&&tokens(JSON.stringify([msgs,exposed]))>m.context)throw Error('Estimated context limit reached. Compact the session or exclude earlier messages.')
  let delta='';const before=out.text;let res
- try{res=await complete(p,key,m,msgs,exposed,c.cancel.signal,t=>{delta+=t;if(!planOnly){out.text=before+delta;touch()}},t=>{out.summary=(out.summary||'')+t;touch()})}catch(e){if(!delta&&!c.cancel.signal.aborted&&/429|50[0234]|network|timed out/i.test(errorText(e))&&failures++<2){out.logs.push({name:'Retrying connection',detail:errorText(e)});touch();await new Promise(r=>setTimeout(r,1000*failures));continue}throw e}
+ try{res=await complete(p,key,m,msgs,exposed,c.cancel.signal,t=>{delta+=t;if(!planOnly){out.text=before+delta;streamChanged(out)}},t=>{out.summary=(out.summary||'')+t;streamChanged(out)})}catch(e){if(!delta&&!c.cancel.signal.aborted&&/429|50[0234]|network|timed out/i.test(errorText(e))&&failures++<2){out.logs.push({name:'Retrying connection',detail:errorText(e)});touch();await new Promise(r=>setTimeout(r,1000*failures));continue}throw e}
  const amount=cost(m,res.input||0,res.output||0);out.input+=res.input||0;out.output+=res.output||0;out.reasoning=(out.reasoning||0)+(res.reasoning||0);out.cost+=amount;run.cost+=amount;run.spent+=(res.input??tokens(JSON.stringify(msgs)))+(res.output??tokens(res.text));if(res.summary&&!out.summary)out.summary=res.summary
  if(planOnly)return res.text
  out.text=before+res.text;touch();if(!res.calls.length){if(c.feedback.length){msgs.push({role:'assistant',content:res.text});continue}if(!out.text)throw Error('The provider returned an empty response.');return out.text}

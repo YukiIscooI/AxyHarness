@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+ <key>CFBundleIdentifier</key><string>app.axyharness.mobile</string>
+ <key>CFBundleName</key><string>AxyHarness</string>
+ <key>CFBundleDisplayName</key><string>AxyHarness</string>
+ <key>CFBundleExecutable</key><string>AxyHarness</string>
+ <key>CFBundlePackageType</key><string>APPL</string>
+ <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+ <key>CFBundleShortVersionString</key><string>0.1.1</string>
+ <key>CFBundleVersion</key><string>2</string>
+ <key>MinimumOSVersion</key><string>17.0</string>
+ <key>UIDeviceFamily</key><array><integer>1</integer></array>
+ <key>CFBundleSupportedPlatforms</key><array><string>iPhoneOS</string></array>
+ <key>LSRequiresIPhoneOS</key><true/>
+ <key>UIRequiredDeviceCapabilities</key><array><string>arm64</string></array>
+ <key>CFBundleIcons</key><dict><key>CFBundlePrimaryIcon</key><dict><key>CFBundleIconFiles</key><array><string>AppIcon60x60</string></array></dict></dict>
+ <key>UILaunchScreen</key><dict/>
+ <key>NSCameraUsageDescription</key><string>Attach a photo to your message.</string>
+ <key>NSPhotoLibraryUsageDescription</key><string>Select a photo to attach to your message.</string>
+ <key>NSLocalNetworkUsageDescription</key><string>Connect to your selected local provider or tool server.</string>
+ <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
+ <key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
+</dict></plist>

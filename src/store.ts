@@ -20,13 +20,23 @@ export const active=()=>db.sessions.find(s=>s.id===db.active)??db.sessions[0]
 export const currentProject=()=>db.projects.find(p=>p.root===active().root)!
 export const modelFor=(s:Session)=>db.models.find(m=>m.id===s.model)
 export function newSession(root=active().root,temp=false){const prev=active(),s=fresh(root,prev.model,prev.mode);s.temp=temp;s.profile=prev.profile;db.sessions.unshift(s);db.active=s.id;touch();return s}
+// Only explicit New Session actions reuse a blank. Branches and imports need fresh identities.
+export function blankSession(root:string,temp:boolean,files:Record<string,Attachment[]>) {
+ const reusable=(s:Session)=>s.root===root && !!s.temp===temp && s.title==='New session' &&
+   !s.turns.length && !s.draft && !s.queue.length && !s.note && !s.summary &&
+   !s.pinned && !s.folder && !files[s.id]?.length
+ const current=active()
+ if(reusable(current))return current
+ return db.sessions.find(reusable)??newSession(root,temp)
+}
 let revision=0,timer:number|undefined
 const observers=new Set<()=>void>()
 export const subscribe=(fn:()=>void)=>{observers.add(fn);return ()=>{observers.delete(fn)}}
 export const snapshot=()=>revision
 export let notice='';let noticeTimer:number
 export function toast(text:string){notice=text;touch(false);clearTimeout(noticeTimer);noticeTimer=window.setTimeout(()=>{notice='';touch(false)},4200)}
-export function touch(save=true){revision++;observers.forEach(fn=>fn());if(save&&!timer)timer=window.setTimeout(flush,240)}
+export function scheduleSave(){if(!timer)timer=window.setTimeout(flush,240)}
+export function touch(save=true){revision++;observers.forEach(fn=>fn());if(save)scheduleSave()}
 export function flush(){clearTimeout(timer);timer=undefined;const sessions=db.sessions.filter(s=>!s.temp);if(!sessions.length)sessions.push(fresh(db.projects[0].root));return set('axy-state-v1',{...db,sessions,active:sessions.some(s=>s.id===db.active)?db.active:sessions[0].id}).catch(()=>toast('Could not save local data. Check device storage.'))}
 export async function load(){Object.assign(db,await get('axy-state-v1'));for(const s of db.sessions){for(const t of s.turns)if(!t.answer.ended){t.answer.error='Interrupted. Retry this message to resume.';t.answer.ended=Date.now()}}
  window.addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden)void flush()})}

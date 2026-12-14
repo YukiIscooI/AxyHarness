@@ -1,4 +1,7 @@
-import {useState,useEffect,memo,useRef,type ReactNode} from 'react'
+import {useState,useEffect,useLayoutEffect,useReducer,memo,useRef,type ReactNode} from 'react'
+import {watchStream} from './streamUpdates'
+import './stream.css'
+import type {Root,ElementContent} from 'hast'
 import Markdown from 'react-markdown'
 import gfm from 'remark-gfm'
 import math from 'remark-math'
@@ -10,16 +13,47 @@ import {runs,Control} from './runtime'
 export type Artifact={name:string,code:string,language:string}
 export function Mark({size=26}:{size?:number}){return <svg aria-hidden="true" className="mark" width={size} height={size} viewBox="0 0 64 64" fill="currentColor"><path d="M2 54 26 9h11L13 54zM39.5 14 62 54H50L33.7 24.6z"/><path d="M19 54 32 30l6 11-7 13z" fill="var(--accent)"/></svg>}
 function CopyButton({text}:{text:string}){const [ok,set]=useState(false);return <button className="icon" title="Copy" onClick={async()=>{try{await navigator.clipboard.writeText(text);set(true);setTimeout(()=>set(false),1600)}catch{toast('Clipboard unavailable')}}}>{ok?<Check/>:<Copy/>}</button>}
-const Rich=memo(function Rich({text,preview}:{text:string,preview:(a:Artifact)=>void}){return <div className="rich"><Markdown remarkPlugins={[gfm,math]} rehypePlugins={[katex]} components={{img:({alt})=><em>{alt}</em>,a:({children,href})=><span className="link" title={href}>{children}{href&&<CopyButton text={href}/>}</span>,table:({children})=><div className="table-wrap"><table>{children}</table></div>,pre:({node,children})=>{const child:any=node?.children[0],lang=child?.properties?.className?.[0]?.replace('language-','')||'text',value=child?.children?.[0]?.value;if(typeof value!=='string')return <pre>{children}</pre>;const html=hljs.getLanguage(lang)&&value.length<60000?hljs.highlight(value,{language:lang}).value:null;return <div className="snippet"><div className="row"><span className="grow">{lang}</span><button className="mini" onClick={()=>preview({name:'artifact.'+lang,code:value,language:lang})}>Open artifact</button><CopyButton text={value}/></div><pre>{html?<code dangerouslySetInnerHTML={{__html:html}}/>:<code>{value}</code>}</pre></div>}}}>{text}</Markdown></div>})
+// Keep recent runs in stable spans so a new token never restarts the fade on older text.
+function reveal(options:{cuts:number[]}){
+ return (root:Root)=>{
+  function split(node:ElementContent):ElementContent[]{
+   if(node.type==='element'&&!['pre','code','math','svg'].includes(node.tagName))node.children=node.children.flatMap(split)
+   const start=node.position?.start.offset,end=node.position?.end.offset
+   if(node.type!=='text'||start==null||end==null||end-start!==node.value.length||end<=options.cuts[0])return [node]
+   const parts:ElementContent[]=[]
+   let from=start
+   let lo=0,hi=options.cuts.length
+   while(lo<hi){const mid=(lo+hi)>>>1;if(options.cuts[mid]<=start)lo=mid+1;else hi=mid}
+   for(let i=lo;i<=options.cuts.length;i++){
+    const cut=options.cuts[i]??end
+    const to=Math.min(cut,end)
+    const child={type:'text' as const,value:node.value.slice(from-start,to-start)}
+    parts.push(from<options.cuts[0]?child:{type:'element',tagName:'span',properties:{className:['stream-run']},children:[child]})
+    from=to;if(from===end)break
+   }
+   return parts
+  }
+  root.children=root.children.flatMap(node=>node.type==='doctype'?[]:split(node))
+ }
+}
+const Rich=memo(function Rich({text,preview,live}:{text:string,preview:(a:Artifact)=>void,live:boolean}){
+ const previous=useRef({text:'',cuts:[] as number[]})
+ const last=previous.current
+ const cuts=live&&text.startsWith(last.text)&&text!==last.text?[...last.cuts,last.text.length]:[]
+ useLayoutEffect(()=>{previous.current={text,cuts}})
+ return <div className={'rich'+(live?' streaming':'')}><Markdown remarkPlugins={[gfm,math]} rehypePlugins={cuts.length?[[reveal,{cuts}],katex]:[katex]} components={{img:({alt})=><em>{alt}</em>,a:({children,href})=><span className="link" title={href}>{children}{href&&<CopyButton text={href}/>}</span>,table:({children})=><div className="table-wrap"><table>{children}</table></div>,pre:({node,children})=>{const child:any=node?.children[0],lang=child?.properties?.className?.[0]?.replace('language-','')||'text',value=child?.children?.[0]?.value;if(typeof value!=='string')return <pre>{children}</pre>;const html=!live&&hljs.getLanguage(lang)&&value.length<60000?hljs.highlight(value,{language:lang}).value:null;return <div className="snippet"><div className="row"><span className="grow">{lang}</span><button className="mini" onClick={()=>preview({name:'artifact.'+lang,code:value,language:lang})}>Open artifact</button><CopyButton text={value}/></div><pre>{html?<code dangerouslySetInnerHTML={{__html:html}}/>:<code>{value}</code>}</pre></div>}}}>{text}</Markdown></div>})
 function Details({label,children}:{label:ReactNode,children:ReactNode}){return <details><summary><ChevronRight/>{label}</summary>{children}</details>}
 export function Controls({c}:{c:Control}){return <><button className="icon" title={c.paused?'Resume':'Pause after current step'} onClick={()=>{c.paused=!c.paused;touch(false)}}>{c.paused?<Play/>:<Pause/>}</button><button className="icon" title="Steer agent" onClick={()=>{const t=prompt('Instruction for the next step');if(t){c.feedback.push(t);toast('Instruction queued for the next step')}}}><Send/></button><button className="icon" title="Stop" onClick={()=>c.stop()}><Square/></button></>}
-function Answer({out,preview,s,worker=false}:{out:Output,preview:(a:Artifact)=>void,s:Session,worker?:boolean}){const [now,time]=useState(Date.now());useEffect(()=>{if(out.ended)return;const t=setInterval(()=>time(Date.now()),1000);return ()=>clearInterval(t)},[out.ended]);const seconds=Math.max(0,Math.floor(((out.ended||now)-out.started)/1000));return <div className="answer">
+function Answer({out,preview,s,worker=false}:{out:Output,preview:(a:Artifact)=>void,s:Session,worker?:boolean}){
+ const [,paint]=useReducer(n=>n+1,0)
+ useLayoutEffect(()=>{if(!out.ended)return watchStream(out,paint)},[out,out.ended])
+ const [now,time]=useState(Date.now());useEffect(()=>{if(out.ended)return;const t=setInterval(()=>time(Date.now()),1000);return ()=>clearInterval(t)},[out.ended]);const seconds=Math.max(0,Math.floor(((out.ended||now)-out.started)/1000));return <div className="answer">
 {!out.ended&&<div className="thinking row"><LoaderCircle className="spin"/>{runs.get(s.id)?.paused?'Pause requested':'Running'} · {seconds}s</div>}
 {out.summary&&<Details label={'Reasoning summary'+(out.reasoning?' · '+out.reasoning+' tokens':'')}><p>{out.summary}</p></Details>}
 {out.tasks&&<div className="tasks"><div className="row"><strong className="grow">Tasks</strong><code>{out.done}/{out.tasks.length}</code></div>{out.tasks.map((t,i)=><div className="row" key={i}>{(out.workers?out.workers[i].ended&&!out.workers[i].error:/^\s*[-*]?\s*\[x\]/i.test(t))?<Check/>:<span className="dot"/>}{t.replace(/^\s*[-*]?\s*\[[ xX]\]\s*/,'')}</div>)}</div>}
 {out.workers?.map((w,i)=>{const c=!out.ended&&runs.get(s.id)?.controls[i];return <Details key={i} label={<>{w.label} · {w.error?'Failed':w.ended?'Finished':'Working'}{w.output?' · '+w.output+' tokens':''}</>}>{c&&!w.ended&&<div className="row"><Controls c={c}/></div>}<Answer s={s} worker out={w} preview={preview}/></Details>})}
 {out.logs.map((log,i)=><Details key={i} label={<>{log.error?<AlertCircle/>:log.ms!=null?<Check/>:!out.ended?<LoaderCircle className="spin"/>:null}{log.name.replaceAll('_',' ')} <small>{log.ms!=null?log.ms+' ms':''}</small></>}><pre>{log.detail}</pre>{log.result&&<pre>{log.result}</pre>}</Details>)}
-{out.text&&<Rich text={out.text} preview={preview}/>}{out.error&&<div className="error">{out.error}</div>}
+{out.text&&<Rich text={out.text} preview={preview} live={!out.ended}/>}{out.error&&<div className="error">{out.error}</div>}
 {db.telemetry&&out.ended&&<div className="telemetry">{worker?'':out.model} · {seconds}s{out.input+out.output>0&&` · ${(out.input+out.output).toLocaleString()} tokens`}{out.cost>0&&` · $${out.cost.toFixed(5)}`}</div>}</div>}
 export default function Stream({s,preview,branch}:{s:Session,preview:(a:Artifact)=>void,branch:(i:number,op:'retry'|'edit'|'fork')=>void}){const scroller=useRef<HTMLDivElement>(null),content=useRef<HTMLDivElement>(null),follow=useRef(true),[up,set]=useState(false)
 useEffect(()=>{const el=scroller.current!;const bottom=()=>{if(follow.current)el.scrollTop=el.scrollHeight};bottom();const ro=new ResizeObserver(bottom);ro.observe(content.current!);return ()=>ro.disconnect()},[])

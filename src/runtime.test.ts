@@ -1,7 +1,9 @@
 import 'fake-indexeddb/auto'
 import { beforeEach,expect,it,vi } from 'vitest'
 import { complete,type Result } from './api'
-import { db, fresh, defaults, flush } from './store'
+import { db, fresh, defaults, flush, blankSession, newSession } from './store'
+import {watchStream,streamChanged} from './streamUpdates'
+import {output} from './runtime'
 import { parseAgents,send,approvals,protectedPath,runs,toolsFor } from './runtime'
 import { checkpoints,readFile,commitFile } from './files'
 import { parseRPC } from './mcp'
@@ -12,6 +14,35 @@ const call=(path:string):Result=>({text:'',calls:[{id:'test',name:'write_file',a
 beforeEach(()=>{
  vi.stubGlobal('window',globalThis);vi.stubGlobal('CustomEvent',class {constructor(..._args:any[]) {}});vi.stubGlobal('dispatchEvent',()=>true)
  model.mockReset();Object.assign(db,structuredClone(defaults));db.providers.push({id:'p',name:'test',auth:'none',protocol:'chat',url:'http://localhost'});db.models.push({id:'m',model:'test',provider:'p'});
+})
+it('reuses a blank on repeated requests without merging projects or temporary sessions',()=>{
+ const first=db.sessions[0],root=first.root
+ for(let i=0;i<50;i++)expect(blankSession(root,false,{})).toBe(first)
+ expect(db.sessions).toHaveLength(1)
+ const temp=blankSession(root,true,{})
+ expect(temp).not.toBe(first);expect(blankSession(root,true,{})).toBe(temp)
+ expect(blankSession('local:second',false,{})).not.toBe(first)
+ expect(blankSession(root,false,{})).toBe(first)
+ expect(newSession(root)).not.toBe(first)
+})
+it('keeps drafts, notes, pending attachments and queued messages intact',()=>{
+ const first=db.sessions[0],root=first.root
+ first.draft='draft';const second=blankSession(root,false,{})
+ second.note='memory';const third=blankSession(root,false,{})
+ third.queue.push('later');const fourth=blankSession(root,false,{})
+ const files={[fourth.id]:[{name:'test',data:'text'}]}
+ expect(blankSession(root,false,files)).not.toBe(fourth)
+ expect(db.sessions).toHaveLength(5);expect(first.draft).toBe('draft')
+})
+it('coalesces token bursts, displays the latest content and cancels pending paints',()=>{
+ const frames=new Map<number,FrameRequestCallback>();let id=0
+ vi.stubGlobal('requestAnimationFrame',(fn:FrameRequestCallback)=>{frames.set(++id,fn);return id})
+ vi.stubGlobal('cancelAnimationFrame',(n:number)=>frames.delete(n))
+ const out=output(),paint=vi.fn(()=>out.text),stop=watchStream(out,paint)
+ for(let n=0;n<100;n++){out.text+='a';streamChanged(out)}
+ expect(frames.size).toBe(1);frames.get(1)!(16);frames.delete(1)
+ expect(paint).toHaveReturnedWith('a'.repeat(100));streamChanged(out);stop();expect(frames.size).toBe(0)
+ vi.unstubAllGlobals()
 })
 it('does not ship provider or model records',()=>{expect(defaults.providers).toHaveLength(0);expect(defaults.models).toHaveLength(0)})
 it('honors /agents total counts, default and limit',()=>{expect(parseAgents('/agents test','Chat')).toEqual({count:3,goal:'test'});expect(parseAgents('/agents 5 write','Agent').count).toBe(5);expect(()=>parseAgents('/agents 7 test','Agent')).toThrow();expect(parseAgents('/other','Agent').count).toBe(1)})
