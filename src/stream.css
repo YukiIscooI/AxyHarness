@@ -1,3 +1,14 @@
+.stream .snippet pre,.stream .table-wrap,.stream details pre { overscroll-behavior: contain; overflow-anchor: none; }
+.stream .snippet pre { scrollbar-gutter: stable; }
+.app .generating { animation: none; }
+.app .compose-pop.slash { max-height:min(300px,36dvh); overscroll-behavior: contain; }
+.app .compose-pop.slash .option { padding:5px 9px; }
+.app .compose-pop.slash .option.selected { background:var(--hover); }
+.app .compose-pop.slash .option.selected > svg { color:var(--accent); }
+@media (hover:hover) and (pointer:fine) {
+  .reading article:not(:hover):not(:focus-within) .actions .icon:not(.accent) { opacity:0; }
+  .reading .actions .icon { transition:opacity .14s ease,color .14s ease; }
+}
 @media (prefers-reduced-motion: no-preference) {
   .streaming .stream-run { animation: reveal-text 165ms cubic-bezier(.22,.65,.38,1) both; }
   .streaming > :last-child:is(p,h1,h2,h3,h4,h5,h6)::after {

@@ -10,8 +10,10 @@ On Android, install the APK on Android 8 or later with a current Android System 
 
 1. Select **Add provider** and enter the API base URL, protocol and authentication details.
 2. Enter a model ID or select **Discover** if the provider supports model listing.
-3. Select **Save & use**. Start with **Chat** for a conversation or **Ask** for read-only project access.
-4. Use **Agent** for file changes. Review approval prompts and use **Timeline** to inspect or restore earlier file versions.
+3. Select **Save & use**. A regular message uses the project agent. Review approval prompts and use **Timeline** to inspect or restore earlier file versions.
+4. Type `/` for commands. Try `/chat` without tools, `/ask` for read-only access, `/plan` for a proposal or `/review` for feedback. Each command applies only to its own message.
+
+Scroll inside a code block to read at your own pace. Select **Latest** to follow the conversation again.
 
 `/agents` starts a coordinator and two workers. For example, `/agents 4 review the project structure` requests four agents in total. Model calls and compatibility scans may incur charges from your provider.
 

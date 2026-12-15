@@ -3,6 +3,7 @@ import {listFiles,readFile,commitFile,snapshot} from './files'
 import {db,touch,errorText,modelFor,memory,history,tokens,type Mode,type Session,type Output,type Log,type Attachment,toast} from './store'
 import {invoke,secret,uid} from './native'
 import {callMcp} from './mcp'
+import {parseCommand} from './commands'
 import {streamChanged} from './streamUpdates'
 
 export const policyNames:Record<string,string>={read:'Read project files',write:'Create & edit files',delete:'Delete files'}
@@ -105,8 +106,14 @@ function attached(a:Attachment[]=[]){return a.filter(f=>!f.image).map(f=>`\nFile
 function images(a:Attachment[]=[]){return a.filter(f=>f.image).map(f=>f.data)}
 export async function send(s:Session,text:string,attachments:Attachment[]=[]){
  if(runs.has(s.id)||!text.trim())return
- let spec;try{spec=parseAgents(text,s.mode)}catch(e){toast(errorText(e));return}
- const {count,goal}=spec,mode=count>1?'Swarm':s.mode,run=new Run(s),out=output(),index=s.turns.length
+ let spec,mode:Mode
+ try{
+   const command=parseCommand(text)
+   mode=command.mode
+   if(mode==='Custom'&&!db.profiles.some(p=>p.id===s.profile))throw Error('Select a custom agent in Settings first.')
+   spec=mode==='Swarm'?parseAgents(command.goal,mode):{count:1,goal:command.goal}
+ }catch(e){toast(errorText(e));return}
+ const {count,goal}=spec,run=new Run(s),out=output(),index=s.turns.length
  if(!index&&s.title==='New session')s.title=goal.slice(0,52);s.turns.push({id:uid(),prompt:text,mode,time:Date.now(),answer:out,attachments});s.draft='';runs.set(s.id,run);touch()
  try{
  const m=modelFor(s);if(!m)throw Error('Select a model.');if(attachments.some(a=>a.image)&&m.caps?.vision==='unsupported')throw Error('This model does not accept images.')

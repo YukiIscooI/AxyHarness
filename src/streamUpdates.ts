@@ -7,7 +7,8 @@ export function watchStream(out:Output, paint:()=>void){
  const listeners=subscriptions.get(out)??new Set<()=>void>()
  let frame:number|undefined, last=-Infinity
  function draw(now:number){
-   if(now-last<32){frame=requestAnimationFrame(draw);return}
+   // Paint at display cadence, backing off only for large Markdown documents.
+   if(out.text.length>12000 && now-last<30){frame=requestAnimationFrame(draw);return}
    frame=undefined;last=now;paint()
  }
  function schedule(){if(frame===undefined)frame=requestAnimationFrame(draw)}
