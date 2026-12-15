@@ -1,0 +1,41 @@
+/* Android WebView: measured text can exceed one line at larger system font scales. */
+.app .pop.picker {
+  width: min(340px, calc(100vw - 64px));
+  max-height: min(460px, calc(100dvh - 74px));
+  overscroll-behavior: contain;
+}
+.app .picker .section-label {
+  height: auto;
+  min-height: 30px;
+  padding: 8px 10px 5px;
+  line-height: 1.45;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.app .picker .option,
+.app .compose-pop .option {
+  height: auto;
+  min-height: 42px;
+  line-height: 1.4;
+  font-size: 14px;
+  letter-spacing: normal;
+}
+.app .picker .option .trim,
+.app .compose-pop .option .grow {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  overflow: visible;
+  min-width: 0;
+}
+.app .compose-pop .option small {
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.app .compose-pop.slash .option { padding: 8px 10px; }
+.app .picker input.field { height: auto; min-height: 40px; line-height: 1.4; font-size: 14px; }
+.app .model { height: auto; min-height: 34px; line-height: 1.4; }
+.app .composer textarea { line-height: 1.5; }

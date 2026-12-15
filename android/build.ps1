@@ -30,6 +30,15 @@ try {
     if (!(Test-Path "$ui\index.html")) {
         throw 'Build the shared UI with npm run build first.'
     } elseif (!(Test-Path "$ui\assets")) { throw 'Missing dist/assets; finish the UI build first.' }
+    # Apply WebView overrides to a private staging copy, never to the desktop or iOS assets.
+    Copy-Item -LiteralPath $ui -Destination 'build\web' -Recurse
+    $ui = 'build\web'
+    Copy-Item 'menus.css' "$ui\assets\android-menus.css"
+    $index = (Resolve-Path "$ui\index.html").Path
+    $html = [IO.File]::ReadAllText($index)
+    if (!$html.Contains('</head>')) { throw 'Missing document head in UI build.' }
+    $html = $html.Replace('</head>', '<link rel="stylesheet" href="./assets/android-menus.css"></head>')
+    [IO.File]::WriteAllText($index, $html, [Text.UTF8Encoding]::new($false))
     Run "$bt\aapt2.exe" @('compile','--dir','res','-o','build\resources.zip')
     Run "$bt\aapt2.exe" @('link','-o','build\unsigned.apk','-I',$platform,'--manifest','AndroidManifest.xml','--java','build\gen','build\resources.zip')
     $sources = @(Get-ChildItem 'src','build\gen' -Recurse -Filter '*.java' | ForEach-Object { $_.FullName })
